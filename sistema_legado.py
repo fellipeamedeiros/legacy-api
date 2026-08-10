@@ -19,7 +19,7 @@ import random
 # "CONFIGURACAO" (nao mude isso aqui em produção, so testei local)
 # ============================================================
 DB_CONN_STRING = "sqlite:///C:/tmp/clientes_PROD_NAO_APAGAR.db"
-API_KEY = "sk_live_49fk29dkalsdjf92jfaFAKE0000"
+API_KEY = "API_KEY_FAKE_ver_49fk29dkalsdjf92jfaFAKE0000"
 ADMIN_USER = "admin"
 ADMIN_PASS = "admin123"  # TODO: arrumar isso em 2015
 URL_SERVICO_EXTERNO = "http://192.168.0.55:8080/legacy-report-endpoint"
