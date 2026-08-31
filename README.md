@@ -1,72 +1,72 @@
 # legacy-api
 
-> "Se funciona, não mexe." — algum programador, em algum lugar, em algum ano.
+> "If it works, don't touch it." — some programmer, somewhere, sometime.
 
-Este repositório contém um sistema **intencionalmente legado** de gestão de clientes e relatórios, escrito em Python. Ele existe como o **"Estado A"** de uma demonstração de *vibecoding*: usar IA para refatorar um código ruim (mas funcional) em um **servidor MCP (Model Context Protocol)** moderno, bem estruturado e testável — o "Estado B".
+This repository contains an **intentionally legacy** customer management and reporting system written in Python. It serves as **"State A"** for a *vibecoding* demonstration: using AI to refactor bad (but functional) code into a modern, well-structured, and testable **MCP (Model Context Protocol) server** — "State B".
 
-Ou seja: isto **não é** um exemplo de boas práticas. É o oposto, de propósito.
+In other words: this is **not** an example of best practices. It is the exact opposite, by design.
 
-## O que o sistema faz
+## What the system does
 
-Simula um sisteminha interno de gestão de clientes:
+It simulates a small internal customer management system:
 
-- Busca dados de um cliente e gera um "relatório de status" (com cálculo de juros por atraso).
-- Gera um relatório geral de todos os clientes, com filtro por status.
-- Aplica desconto no saldo de um cliente.
-- Faz um "login" de administrador (não use isso como referência de segurança, por favor).
+- Fetches customer data and generates a "status report" (including a late-payment interest calculation).
+- Generates a general report of all customers, with status-based filtering.
+- Applies a discount to a customer's balance.
+- Performs an administrator "login" (please do not use this as a security reference).
 
-Os dados dos clientes ficam num dicionário em memória (`d1`), simulando um banco de dados.
+Customer data is stored in an in-memory dictionary (`d1`), simulating a database.
 
-## Estrutura do projeto
+## Project structure
 
 ```
 legacy-api/
-└── sistema_legado.py   # tudo. literalmente tudo está aqui.
+└── sistema_legado.py   # everything. literally everything is here.
 ```
 
-Sim, é um único arquivo. Sim, é assim de propósito.
+Yes, it's a single file. Yes, that's intentional.
 
-## Como rodar
+## How to run
 
-Requer apenas Python 3 (sem dependências externas — nem isso o "Fulano" quis instalar).
+Requires only Python 3 (no external dependencies).
 
 ```bash
 python sistema_legado.py
 ```
 
-Isso vai:
+This will:
 
-1. Fazer login de admin.
-2. Buscar e imprimir o relatório de alguns clientes.
-3. Aplicar um desconto de teste.
-4. Gerar relatórios gerais (com e sem filtro de status).
-5. Imprimir um monte de coisa no terminal, porque é assim que este sistema "loga".
+1. Log in as admin.
+2. Fetch and print a report for a few customers.
+3. Apply a test discount.
+4. Generate general reports (with and without status filtering).
+5. Print a bunch of stuff to the terminal, because that's how this system "logs."
 
-## "Débitos técnicos" propositalmente incluídos
+## Intentionally included "technical debt"
 
-Este código foi escrito para servir de material didático de refatoração. Ele contém, de propósito:
+This code was written to serve as educational material for refactoring. It intentionally contains:
 
-- **Arquitetura monolítica**: um único arquivo, sem separação de camadas (sem MVC, sem repositórios, sem services).
-- **Mistura de responsabilidades**: acesso a dados, regra de negócio, formatação de string e `print()` de log, tudo dentro das mesmas funções.
-- **Estado global**: `cache_clientes`, `contador_chamadas`, `ultimo_erro`.
-- **Nomenclatura ruim**: `d1`, `temp_var`, `x`, `k`.
-- **Valores hardcoded**: string de conexão, chave de API, usuário/senha de admin, URL de serviço externo.
-- **Sem type hints e sem docstrings** em lugar nenhum.
-- **Tratamento de exceção genérico** (`except Exception: pass`), escondendo erros silenciosamente.
-- **Lógica fortemente acoplada**, difícil de testar isoladamente — a função de relatório geral chama a função de status individual dentro de um loop, misturando side effects e cálculo.
+- **Monolithic architecture**: a single file with no separation of layers (no MVC, repositories, or services).
+- **Mixed responsibilities**: data access, business logic, string formatting, and log printing all within the same functions.
+- **Global state**: `cache_clientes`, `contador_chamadas`, `ultimo_erro`.
+- **Poor naming**: `d1`, `temp_var`, `x`, `k`.
+- **Hardcoded values**: connection string, API key, admin username/password, external service URL.
+- **No type hints or docstrings** anywhere.
+- **Generic exception handling** (`except Exception: pass`), silently masking errors.
+- **Tightly coupled logic** that is difficult to test in isolation—the general report function calls the individual status function within a loop, mixing side effects with calculations.
 
-**Não use este código como referência de como escrever software.** Ele existe para ser refatorado.
+**Do not use this code as a reference for how to write software.** It exists to be refactored.
 
-## Objetivo da demonstração
+## Demonstration Objective
 
-A ideia é usar este repositório como ponto de partida para, com auxílio de IA, evoluir o código para:
+The goal is to use this repository as a starting point to evolve the code—with the help of AI—towards:
 
-- Separação clara de responsabilidades (camadas de dados, domínio, apresentação).
-- Remoção de estado global e valores hardcoded (uso de variáveis de ambiente / config).
-- Tipagem estática e docstrings.
-- Tratamento de exceções específico e significativo.
-- Exposição das funcionalidades como ferramentas de um **servidor MCP**, permitindo que agentes de IA consultem clientes e gerem relatórios de forma padronizada.
+- Clear separation of concerns (data, domain, and presentation layers).
+- Removal of global state and hardcoded values ​​(using environment variables/configuration).
+- Static typing and docstrings.
+- Specific and meaningful exception handling.
+- Exposing functionalities as tools for an **MCP server**, enabling AI agents to query clients and generate reports in a standardized way.
 
-## Aviso
+## Disclaimer
 
-Credenciais, chaves de API e URLs presentes neste código são **fictícias**, criadas apenas para fins de demonstração. Não faça isso em produção. Nunca.
+Credentials, API keys, and URLs found in this code are **fictitious** and created solely for demonstration purposes. Do not do this in production. Ever.
