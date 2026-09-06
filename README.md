@@ -21,7 +21,7 @@ Customer data is stored in an in-memory dictionary (`d1`), simulating a database
 
 ```
 legacy-api/
-└── sistema_legado.py   # everything. literally everything is here.
+└── legacy_system.py   # everything. literally everything is here.
 ```
 
 Yes, it's a single file. Yes, that's intentional.
@@ -31,8 +31,17 @@ Yes, it's a single file. Yes, that's intentional.
 Requires only Python 3 (no external dependencies).
 
 ```bash
-python sistema_legado.py
+python legacy_system.py
 ```
+
+By default, all output is printed in English. To get the same output in Portuguese,
+set the `APP_LANG` environment variable to `pt` before running:
+
+```bash
+APP_LANG=pt python legacy_system.py
+```
+
+Any other value (or no value at all) falls back to English.
 
 This will:
 
