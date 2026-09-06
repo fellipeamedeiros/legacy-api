@@ -1,0 +1,18 @@
+[project]
+name = "legacy-api"
+version = "0.2.0"
+description = "Customer management MCP server (modernization of the legacy system)."
+requires-python = ">=3.11"
+dependencies = [
+    "mcp==1.29.0",
+    "pydantic>=2.9,<3",
+    "pydantic-settings>=2.5,<3",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.3,<10",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

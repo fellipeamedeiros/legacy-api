@@ -2,80 +2,106 @@
 
 > "If it works, don't touch it." — some programmer, somewhere, sometime.
 
-This repository contains an **intentionally legacy** customer management and reporting system written in Python. It serves as **"State A"** for a *vibecoding* demonstration: using AI to refactor bad (but functional) code into a modern, well-structured, and testable **MCP (Model Context Protocol) server** — "State B".
+This repository contains a customer management and reporting system, written in Python, used as a *vibecoding* demonstration: starting from bad (but functional) legacy code and, with the help of AI, evolving it into a modern, well-structured, and testable **MCP (Model Context Protocol) server**.
 
-In other words: this is **not** an example of best practices. It is the exact opposite, by design.
+- **State A** — `legacy_system.py`: intentionally poorly written monolith (kept in the repository as a historical reference of the "before").
+- **State B** — `app/` package: modernized version, exposed as an MCP server. This is what this README documents from here on.
 
 ## What the system does
 
-It simulates a small internal customer management system:
+The MCP server exposes three tools for customer management:
 
-- Fetches customer data and generates a "status report" (including a late-payment interest calculation).
-- Generates a general report of all customers, with status-based filtering.
-- Applies a discount to a customer's balance.
-- Performs an administrator "login" (please do not use this as a security reference).
+- `get_customer_status`: looks up a customer by id and returns its status report (with the balance corrected for late-payment interest, when applicable).
+- `get_general_report`: generates a consolidated report of all customers, with optional filtering by status (`ACTIVE`, `DELINQUENT`, `SUSPENDED`).
+- `apply_discount`: applies a percentage discount to a customer's balance, respecting a configurable maximum limit.
 
-Customer data is stored in an in-memory dictionary (`d1`), simulating a database.
+Customer data lives in an in-memory repository (`InMemoryCustomerRepository`), easily replaceable with a real database implementation.
 
 ## Project structure
 
 ```
 legacy-api/
-└── legacy_system.py   # everything. literally everything is here.
+├── app/
+│   ├── config.py        # configuration via environment variables (.env)
+│   ├── models.py         # domain entities (Customer, CustomerStatus, ...)
+│   ├── repository.py     # data access (contract + in-memory implementation)
+│   ├── services.py       # business rules (interest, discount, reports)
+│   └── mcp_server.py      # MCP server, exposes the business rules as tools
+├── tests/
+│   └── test_services.py  # unit tests for the business rules
+├── legacy_system.py      # State A: original legacy code, kept as a reference
+├── pyproject.toml
+├── requirements.txt        # dependencies for building the Docker image
+├── Dockerfile              # image for running as an HTTP service (Cloud Run)
+└── .env.example
 ```
-
-Yes, it's a single file. Yes, that's intentional.
 
 ## How to run
 
-Requires only Python 3 (no external dependencies).
+Requires Python 3.11+.
 
 ```bash
-python legacy_system.py
+pip install -e .
+cp .env.example .env   # adjust the values as needed
 ```
 
-By default, all output is printed in English. To get the same output in Portuguese,
-set the `APP_LANG` environment variable to `pt` before running:
+### Run the MCP server (local, via stdio)
 
 ```bash
-APP_LANG=pt python legacy_system.py
+python -m app.mcp_server
 ```
 
-Any other value (or no value at all) falls back to English.
+By default the server uses the *stdio* transport, in the format expected by local MCP clients (e.g. Claude Desktop, Devin, or any client that implements the protocol). To connect a local MCP client, configure it to run `python -m app.mcp_server` in this directory.
 
-This will:
+### Run as an HTTP service (Docker / Cloud Run)
 
-1. Log in as admin.
-2. Fetch and print a report for a few customers.
-3. Apply a test discount.
-4. Generate general reports (with and without status filtering).
-5. Print a bunch of stuff to the terminal, because that's how this system "logs."
+To expose the server as an HTTP service (required in environments such as Cloud Run), set `MCP_TRANSPORT=streamable-http`:
 
-## Intentionally included "technical debt"
+```bash
+docker build -t legacy-api-mcp .
+docker run -p 8080:8080 legacy-api-mcp
+```
 
-This code was written to serve as educational material for refactoring. It intentionally contains:
+The MCP endpoint is available at `POST http://localhost:8080/mcp`. The port is read from the `PORT` environment variable (default `8080`), compatible with Cloud Run's contract.
 
-- **Monolithic architecture**: a single file with no separation of layers (no MVC, repositories, or services).
-- **Mixed responsibilities**: data access, business logic, string formatting, and log printing all within the same functions.
-- **Global state**: `cache_clientes`, `contador_chamadas`, `ultimo_erro`.
-- **Poor naming**: `d1`, `temp_var`, `x`, `k`.
-- **Hardcoded values**: connection string, API key, admin username/password, external service URL.
-- **No type hints or docstrings** anywhere.
-- **Generic exception handling** (`except Exception: pass`), silently masking errors.
-- **Tightly coupled logic** that is difficult to test in isolation—the general report function calls the individual status function within a loop, mixing side effects with calculations.
+To deploy to Cloud Run:
 
-**Do not use this code as a reference for how to write software.** It exists to be refactored.
+```bash
+gcloud run deploy legacy-api-mcp \
+  --source . \
+  --region <your-region> \
+  --allow-unauthenticated \
+  --set-env-vars MCP_TRANSPORT=streamable-http
+```
 
-## Demonstration Objective
+Adjust `--allow-unauthenticated` and the other environment variables (`LEGACY_API_*`) according to your environment's security policy.
 
-The goal is to use this repository as a starting point to evolve the code—with the help of AI—towards:
+### Run the tests
 
-- Clear separation of concerns (data, domain, and presentation layers).
-- Removal of global state and hardcoded values ​​(using environment variables/configuration).
-- Static typing and docstrings.
-- Specific and meaningful exception handling.
-- Exposing functionalities as tools for an **MCP server**, enabling AI agents to query clients and generate reports in a standardized way.
+```bash
+pip install -e ".[dev]"
+pytest
+```
+
+## Configuration
+
+All sensitive or environment-specific values are read from environment variables (prefix `LEGACY_API_`), never hardcoded in the code. See `.env.example` for the full list (API key, admin credentials, discount limit, interest rate, etc.).
+
+## From legacy to modernization
+
+The `legacy_system.py` file (State A) intentionally contains a series of bad practices — monolithic architecture, global state, hardcoded values, no type hints/docstrings, generic exception handling, and tightly coupled logic. The `app/` package (State B) addresses each of these points:
+
+| Legacy problem | Modernization solution |
+| --- | --- |
+| Everything in a single file | Separate layers: `models`, `config`, `repository`, `services`, `mcp_server` |
+| Global state (`cache_customers`, `call_counter`) | State encapsulated in instances (repository, service) |
+| Hardcoded values (keys, credentials, URLs) | Configuration via `pydantic-settings` and environment variables |
+| No type hints / docstrings | Full typing and docstrings on all public functions |
+| `except Exception: pass` | Specific domain exceptions (`CustomerNotFoundError`, `InvalidDiscountError`) |
+| Coupled logic, hard to test | Business rules isolated in `services.py`, with 13 unit tests covering the main scenarios |
+| Prints as a form of "logging" | Python's standard `logging` |
+| No interface for AI agents | Exposed via an MCP server (`FastMCP`), with typed and documented tools |
 
 ## Disclaimer
 
-Credentials, API keys, and URLs found in this code are **fictitious** and created solely for demonstration purposes. Do not do this in production. Ever.
+Credentials, API keys, and URLs present in this repository (including in the legacy code) are **fictitious**, created solely for demonstration purposes. Do not do this in production. Ever.
